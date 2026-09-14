@@ -1,0 +1,17 @@
+; Engine configuration file.
+; Phoenix — POE2-like ARPG, first game project.
+; Godot 4 project. Generated as part of the handoff setup.
+
+config_version=5
+
+[application]
+
+config/name="Phoenix"
+config/description="A POE2-like action RPG. First game project. Learning-focused vertical slice."
+config/features=PackedStringArray("4.2", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

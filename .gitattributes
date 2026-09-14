@@ -1,0 +1,44 @@
+# Everything not matched below is treated as text by default.
+* text=auto
+
+# ---------- Git LFS: binary assets ----------
+# Matched files are stored as ~130-byte pointers in git; bytes live in LFS.
+# A rule must exist BEFORE a file is first committed, or it lands as a full blob.
+
+# Unreal assets
+*.uasset  filter=lfs diff=lfs merge=lfs -text
+*.umap    filter=lfs diff=lfs merge=lfs -text
+
+# Models
+*.fbx     filter=lfs diff=lfs merge=lfs -text
+*.obj     filter=lfs diff=lfs merge=lfs -text
+
+# Textures / images
+*.png     filter=lfs diff=lfs merge=lfs -text
+*.jpg     filter=lfs diff=lfs merge=lfs -text
+*.jpeg    filter=lfs diff=lfs merge=lfs -text
+*.tga     filter=lfs diff=lfs merge=lfs -text
+*.psd     filter=lfs diff=lfs merge=lfs -text
+*.exr     filter=lfs diff=lfs merge=lfs -text
+*.hdr     filter=lfs diff=lfs merge=lfs -text
+
+# Audio
+*.wav     filter=lfs diff=lfs merge=lfs -text
+*.mp3     filter=lfs diff=lfs merge=lfs -text
+*.ogg     filter=lfs diff=lfs merge=lfs -text
+
+# Video
+*.mp4     filter=lfs diff=lfs merge=lfs -text
+*.mov     filter=lfs diff=lfs merge=lfs -text
+
+# Fonts
+*.ttf     filter=lfs diff=lfs merge=lfs -text
+*.otf     filter=lfs diff=lfs merge=lfs -text
+
+# ---------- Source stays in plain git ----------
+# .cpp/.h/.cs/.ini/.uproject are text; git delta-compresses them well.
+*.cpp     text
+*.h       text
+*.cs      text
+*.ini     text
+*.uproject text
