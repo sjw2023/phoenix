@@ -4,7 +4,7 @@ fn main() {
     App::new()
         .add_systems(Startup, setup)
         .add_plugins(DefaultPlugins)
-        .add_systems(Update, (move_player, click_to_point))
+        .add_systems(Update, (move_player, click_to_point, camera_follow))
         .run();
 }
 
@@ -67,6 +67,15 @@ fn move_player(
     }
 }
 
+const CAMERA_OFFSET: Vec3 = Vec3::new(0.0, 12.0, 12.0);
+
+fn camera_follow(
+    player: Single<&Transform, With<Player>>,
+    mut camera: Single<&mut Transform, With<Camera3d>>,
+) {
+    camera.translation = player.translation + CAMERA_OFFSET;
+    camera.look_at(player.translation, Vec3::Y);
+}
 fn click_to_point(
     mouse: Res<ButtonInput<MouseButton>>,
     camera: Single<(&Camera, &GlobalTransform)>,
