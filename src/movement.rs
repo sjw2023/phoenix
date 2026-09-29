@@ -1,10 +1,11 @@
+use crate::game_state::AppState;
 use bevy::prelude::*;
 
 pub struct MovementPlugin;
 
 impl Plugin for MovementPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Update, move_to_target);
+        app.add_systems(Update, move_to_target.run_if(in_state(AppState::Playing)));
     }
 }
 

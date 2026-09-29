@@ -1,4 +1,5 @@
 use crate::combat::{ATTACK_RANGE, AttackTimer, Damage, Health};
+use crate::game_state::AppState;
 use crate::movement::{MoveTarget, Speed};
 use crate::player::Player;
 use bevy::prelude::*;
@@ -7,8 +8,8 @@ pub struct EnemyPlugin;
 
 impl Plugin for EnemyPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, enemy_spawn)
-            .add_systems(Update, enemy_chase);
+        app.add_systems(OnEnter(AppState::Playing), enemy_spawn)
+            .add_systems(Update, enemy_chase.run_if(in_state(AppState::Playing)));
     }
 }
 
@@ -38,7 +39,10 @@ fn enemy_spawn(
             Transform::from_translation(position),
             Enemy,
             Speed(3.0),
-            Health(60.0),
+            Health {
+                current: 60.0,
+                max: 60.0,
+            },
             Damage(8.0),
             AttackTimer(Timer::from_seconds(1.2, TimerMode::Repeating)),
         ));

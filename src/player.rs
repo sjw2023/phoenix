@@ -1,4 +1,5 @@
 use crate::combat::{AttackTimer, Damage, Health};
+use crate::game_state::AppState;
 use crate::movement::{MoveTarget, Speed};
 use bevy::prelude::*;
 
@@ -6,11 +7,15 @@ pub struct PlayerPlugin;
 
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, player_spawn)
-            .add_systems(Update, (click_to_point, keyboard_move));
+        app.add_systems(OnEnter(AppState::Playing), player_spawn)
+            .add_systems(
+                Update,
+                (click_to_point, keyboard_move).run_if(in_state(AppState::Playing)),
+            );
     }
 }
 
+pub const PLAYER_SPAWN: Vec3 = Vec3::new(0.0, 0.5, 0.0);
 #[derive(Component)]
 pub struct Player;
 
@@ -30,7 +35,10 @@ fn player_spawn(
             Transform::from_xyz(0.0, 0.0, -0.7),
         )],
         Speed(5.0),
-        Health(100.0),
+        Health {
+            current: 100.0,
+            max: 100.0,
+        },
         Damage(25.0),
         AttackTimer(Timer::from_seconds(0.8, TimerMode::Repeating)),
     ));

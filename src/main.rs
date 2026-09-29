@@ -2,6 +2,7 @@ use bevy::prelude::*;
 mod camera;
 mod combat;
 mod enemy;
+mod game_state;
 mod movement;
 mod player;
 mod world;
@@ -16,6 +17,7 @@ fn main() {
             world::WorldPlugin,
             combat::CombatPlugin,
             enemy::EnemyPlugin,
+            game_state::GameStatePlugin,
         ))
         .run();
 }
