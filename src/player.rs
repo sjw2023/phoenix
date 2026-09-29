@@ -1,5 +1,5 @@
-use crate::combat::{AttackTimer, Damage, Health};
-use crate::game_state::AppState;
+use crate::combat::{AttackTimer, Damage, Health, PlayerDied};
+use crate::game_state::{AppState, DeathMode};
 use crate::movement::{MoveTarget, Speed};
 use bevy::prelude::*;
 
@@ -10,7 +10,8 @@ impl Plugin for PlayerPlugin {
         app.add_systems(OnEnter(AppState::Playing), player_spawn)
             .add_systems(
                 Update,
-                (click_to_point, keyboard_move).run_if(in_state(AppState::Playing)),
+                (click_to_point, keyboard_move, handle_player_death)
+                    .run_if(in_state(AppState::Playing)),
             );
     }
 }
@@ -18,6 +19,34 @@ impl Plugin for PlayerPlugin {
 pub const PLAYER_SPAWN: Vec3 = Vec3::new(0.0, 0.5, 0.0);
 #[derive(Component)]
 pub struct Player;
+
+fn handle_player_death(
+    mut commands: Commands,
+    mut died: MessageReader<PlayerDied>,
+    mode: Res<DeathMode>,
+    mut next_state: ResMut<NextState<AppState>>,
+    player: Single<(Entity, &mut Health, &mut Transform), With<Player>>,
+) {
+    if died.is_empty() {
+        return;
+    }
+    died.clear();
+
+    let (entity, mut health, mut transform) = player.into_inner();
+
+    match *mode {
+        DeathMode::Softcore => {
+            health.current = health.max;
+            *transform = Transform::from_translation(PLAYER_SPAWN);
+            commands.entity(entity).remove::<MoveTarget>();
+            info!("Respawned");
+        }
+        DeathMode::Hardcore | DeathMode::Retry => {
+            next_state.set(AppState::GameOver);
+            info!("You Died")
+        }
+    }
+}
 
 fn player_spawn(
     mut commands: Commands,

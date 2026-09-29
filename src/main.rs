@@ -11,6 +11,7 @@ mod world;
 fn main() {
     App::new()
         .add_plugins(DefaultPlugins)
+        .add_message::<combat::PlayerDied>()
         .add_plugins((
             camera::CameraPlugin,
             movement::MovementPlugin,

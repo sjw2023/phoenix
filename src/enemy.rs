@@ -9,12 +9,18 @@ pub struct EnemyPlugin;
 impl Plugin for EnemyPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(OnEnter(AppState::Playing), enemy_spawn)
-            .add_systems(Update, enemy_chase.run_if(in_state(AppState::Playing)));
+            .add_systems(
+                Update,
+                (enemy_chase, enemy_separation).run_if(in_state(AppState::Playing)),
+            );
     }
 }
 
 #[derive(Component)]
 pub struct Enemy;
+
+const SEPARATION_STRENGTH: f32 = 1.2;
+const SEPARATION_RADIUS: f32 = 4.0;
 
 const ENEMY_SPAWNS: [Vec3; 5] = [
     Vec3::new(8.0, 0.5, -6.0),
@@ -65,5 +71,32 @@ fn enemy_chase(
         commands
             .entity(entity)
             .insert(MoveTarget(player.translation));
+    }
+}
+
+fn enemy_separation(mut enemies: Query<(Entity, &mut Transform), With<Enemy>>, time: Res<Time>) {
+    let positions: Vec<(Entity, Vec3)> = enemies
+        .iter()
+        .map(|(entity, transform)| (entity, transform.translation))
+        .collect();
+
+    for (entity, mut transform) in &mut enemies {
+        let mut push = Vec3::ZERO;
+        for (other_entity, other_position) in &positions {
+            if *other_entity == entity {
+                continue;
+            }
+            let mut away = transform.translation - other_position;
+            away.y = 0.0;
+            let distance = away.length();
+
+            if distance >= SEPARATION_RADIUS || distance == 0.0 {
+                continue;
+            }
+
+            push += away / distance * (SEPARATION_RADIUS - distance);
+        }
+
+        transform.translation += push * SEPARATION_STRENGTH * time.delta_secs();
     }
 }

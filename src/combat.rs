@@ -1,9 +1,7 @@
 use bevy::prelude::*;
 
 use crate::enemy::Enemy;
-use crate::game_state::{AppState, DeathMode};
-use crate::movement::MoveTarget;
-use crate::player::PLAYER_SPAWN;
+use crate::game_state::AppState;
 use crate::player::Player;
 
 pub const ATTACK_RANGE: f32 = 1.5;
@@ -14,10 +12,15 @@ pub struct Health {
     pub current: f32,
     pub max: f32,
 }
+
 #[derive(Component)]
 pub struct Damage(pub f32);
+
 #[derive(Component)]
 pub struct AttackTimer(pub Timer);
+
+#[derive(Message)]
+pub struct PlayerDied;
 
 impl Plugin for CombatPlugin {
     fn build(&self, app: &mut App) {
@@ -104,27 +107,15 @@ fn enemy_attack(
 
 fn death(
     mut commands: Commands,
-    mode: Res<DeathMode>,
-    query: Query<(Entity, &mut Health, &mut Transform, Option<&Player>)>,
-    mut next_state: ResMut<NextState<AppState>>,
+    mut died: MessageWriter<PlayerDied>,
+    query: Query<(Entity, &mut Health, Option<&Player>)>,
 ) {
-    for (entity, mut health, mut transform, player) in query {
+    for (entity, health, player) in &query {
         if health.current > 0.0 {
             continue;
         }
         if player.is_some() {
-            match *mode {
-                DeathMode::Softcore => {
-                    health.current = health.max;
-                    *transform = Transform::from_translation(PLAYER_SPAWN);
-                    commands.entity(entity).remove::<MoveTarget>();
-                    info!("respawned");
-                }
-                DeathMode::Retry | DeathMode::Hardcore => {
-                    next_state.set(AppState::GameOver);
-                    info!("You Died");
-                }
-            }
+            died.write(PlayerDied);
             continue;
         }
         commands.entity(entity).despawn();
