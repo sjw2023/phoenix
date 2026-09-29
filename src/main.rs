@@ -5,6 +5,7 @@ mod enemy;
 mod game_state;
 mod movement;
 mod player;
+mod ui;
 mod world;
 
 fn main() {
@@ -18,6 +19,7 @@ fn main() {
             combat::CombatPlugin,
             enemy::EnemyPlugin,
             game_state::GameStatePlugin,
+            ui::UIPlugin,
         ))
         .run();
 }
