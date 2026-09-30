@@ -12,6 +12,7 @@ fn main() {
     App::new()
         .add_plugins(DefaultPlugins)
         .add_message::<combat::PlayerDied>()
+        .add_message::<combat::Hit>()
         .add_plugins((
             camera::CameraPlugin,
             movement::MovementPlugin,

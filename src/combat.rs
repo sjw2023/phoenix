@@ -22,6 +22,12 @@ pub struct AttackTimer(pub Timer);
 #[derive(Message)]
 pub struct PlayerDied;
 
+#[derive(Message)]
+pub struct Hit {
+    pub target: Entity,
+    pub direction: Dir3,
+}
+
 impl Plugin for CombatPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(
@@ -42,6 +48,7 @@ fn player_attack(
     time: Res<Time>,
     player: Single<(&Transform, &Damage, &mut AttackTimer), With<Player>>,
     mut enemies: Query<(Entity, &Transform, &mut Health), With<Enemy>>,
+    mut hits: MessageWriter<Hit>,
 ) {
     let (player_transform, damage, mut timer) = player.into_inner();
     timer.0.tick(time.delta());
@@ -53,12 +60,12 @@ fn player_attack(
     let mut nearest: Option<(f32, Entity)> = None;
 
     for (entity, enemy_transform, _) in &mut enemies {
-        let mut to_enemy = enemy_transform.translation - player_transform.translation;
-        to_enemy.y = 0.0;
+        let mut away = enemy_transform.translation - player_transform.translation;
+        away.y = 0.0;
 
-        let distance = to_enemy.length();
+        let distance = away.length();
 
-        if to_enemy.length() > ATTACK_RANGE {
+        if away.length() > ATTACK_RANGE {
             continue;
         }
 
@@ -75,11 +82,17 @@ fn player_attack(
         return;
     };
 
-    let Ok((_, _, mut health)) = enemies.get_mut(target) else {
+    let Ok((_, enemy_transform, mut health)) = enemies.get_mut(target) else {
         return;
     };
 
+    let mut away = enemy_transform.translation - player_transform.translation;
+    away.y = 0.0;
     health.current -= damage.0;
+    hits.write(Hit {
+        target,
+        direction: Dir3::new(away).unwrap_or(Dir3::NEG_Z),
+    });
     info!("hit enemy -> {} HP", health.current);
 }
 
