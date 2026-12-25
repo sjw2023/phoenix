@@ -4,13 +4,30 @@ use crate::enemy::Enemy;
 use crate::game_state::AppState;
 use crate::player::Player;
 
+const HITSTOP_SECONDS: f32 = 0.06;
+const HITSTOP_SPEED: f32 = 0.05;
 pub const ATTACK_RANGE: f32 = 1.5;
 pub struct CombatPlugin;
+
+#[derive(Resource, Default)]
+struct HitStop(Option<Timer>);
 
 #[derive(Component)]
 pub struct Health {
     pub current: f32,
     pub max: f32,
+}
+
+#[derive(Message)]
+pub struct Hit {
+    pub target: Entity,
+    pub direction: Dir3,
+    pub amount: f32,
+}
+
+#[derive(Message)]
+pub struct EnemyDied {
+    pub position: Vec3,
 }
 
 #[derive(Component)]
@@ -22,19 +39,37 @@ pub struct AttackTimer(pub Timer);
 #[derive(Message)]
 pub struct PlayerDied;
 
-#[derive(Message)]
-pub struct Hit {
-    pub target: Entity,
-    pub direction: Dir3,
-}
-
 impl Plugin for CombatPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(
-            Update,
-            (player_attack, enemy_attack, death).run_if(in_state(AppState::Playing)),
-        )
-        .add_systems(OnExit(AppState::Playing), despawn_actors);
+        app.init_resource::<HitStop>()
+            .add_systems(
+                Update,
+                (player_attack, enemy_attack, death, hitstop_start)
+                    .run_if(in_state(AppState::Playing)),
+            )
+            .add_systems(Update, hitstop_end)
+            .add_systems(OnExit(AppState::Playing), despawn_actors);
+    }
+}
+
+fn death(
+    mut commands: Commands,
+    mut died: MessageWriter<PlayerDied>,
+    mut enemy_died: MessageWriter<EnemyDied>,
+    query: Query<(Entity, &Health, &Transform, Option<&Player>)>,
+) {
+    for (entity, health, transform, player) in &query {
+        if health.current > 0.0 {
+            continue;
+        }
+        if player.is_some() {
+            died.write(PlayerDied);
+            continue;
+        }
+        enemy_died.write(EnemyDied {
+            position: transform.translation,
+        });
+        commands.entity(entity).despawn();
     }
 }
 
@@ -44,6 +79,34 @@ fn despawn_actors(mut commands: Commands, actors: Query<Entity, Or<(With<Player>
     }
 }
 
+fn hitstop_start(
+    mut hits: MessageReader<Hit>,
+    mut stop: ResMut<HitStop>,
+    mut virtual_time: ResMut<Time<Virtual>>,
+) {
+    if hits.is_empty() {
+        return;
+    }
+    hits.clear();
+
+    stop.0 = Some(Timer::from_seconds(HITSTOP_SECONDS, TimerMode::Once));
+    virtual_time.set_relative_speed(HITSTOP_SPEED);
+}
+
+fn hitstop_end(
+    real_time: Res<Time<Real>>,
+    mut stop: ResMut<HitStop>,
+    mut virtual_time: ResMut<Time<Virtual>>,
+) {
+    let Some(timer) = &mut stop.0 else {
+        return;
+    };
+
+    if timer.tick(real_time.delta()).just_finished() {
+        virtual_time.set_relative_speed(1.0);
+        stop.0 = None;
+    }
+}
 fn player_attack(
     time: Res<Time>,
     player: Single<(&Transform, &Damage, &mut AttackTimer), With<Player>>,
@@ -92,6 +155,7 @@ fn player_attack(
     hits.write(Hit {
         target,
         direction: Dir3::new(away).unwrap_or(Dir3::NEG_Z),
+        amount: damage.0,
     });
     info!("hit enemy -> {} HP", health.current);
 }
@@ -115,22 +179,5 @@ fn enemy_attack(
 
         health.current -= damage.0;
         info!("enemy hits you -> {} HP", health.current);
-    }
-}
-
-fn death(
-    mut commands: Commands,
-    mut died: MessageWriter<PlayerDied>,
-    query: Query<(Entity, &mut Health, Option<&Player>)>,
-) {
-    for (entity, health, player) in &query {
-        if health.current > 0.0 {
-            continue;
-        }
-        if player.is_some() {
-            died.write(PlayerDied);
-            continue;
-        }
-        commands.entity(entity).despawn();
     }
 }

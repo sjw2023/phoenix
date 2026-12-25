@@ -13,6 +13,7 @@ fn main() {
         .add_plugins(DefaultPlugins)
         .add_message::<combat::PlayerDied>()
         .add_message::<combat::Hit>()
+        .add_message::<combat::EnemyDied>()
         .add_plugins((
             camera::CameraPlugin,
             movement::MovementPlugin,
